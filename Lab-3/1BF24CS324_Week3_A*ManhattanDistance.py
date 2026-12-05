@@ -1,78 +1,83 @@
+
 import heapq
 
-def manhattan_distance(state, goal_state):
+GOAL = (1,2,3,8,0,4,7,6,5)
+def heuristic(state):
     distance = 0
-    for i in range(9):
-        val = state[i]
-        if val != 0:
-            goal_idx = goal_state.index(val)
-            curr_r, curr_c = divmod(i, 3)
-            goal_r, goal_c = divmod(goal_idx, 3)
-            distance += abs(curr_r - goal_r) + abs(curr_c - goal_c)
+    for i, tile in enumerate(state):
+        if tile != 0:
+            row, col = divmod(i, 3)
+            goal_row, goal_col = divmod(tile - 1, 3)
+
+            distance += abs(row - goal_row)
+            distance += abs(col - goal_col)
+
     return distance
-
-def get_neighbors(state):
-    neighbors = []
-    zero_idx = state.index(0)
-    r, c = divmod(zero_idx, 3)
-    
-    # Possible movements for the empty tile (0): up, down, left, right
+def neighbors(state):
+    result = []
+    zero = state.index(0)
+    row, col = divmod(zero, 3)
     for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-        nr, nc = r + dr, c + dc
-        if 0 <= nr < 3 and 0 <= nc < 3:
-            n_idx = nr * 3 + nc
-            new_state = list(state)
-            new_state[zero_idx], new_state[n_idx] = new_state[n_idx], new_state[zero_idx]
-            neighbors.append(tuple(new_state))
-            
-    return neighbors
+        r, c = row + dr, col + dc
 
-def solve_8_puzzle(start_state, goal_state=(1,2,3,8,0,4,7,6,5)):
-    # Priority queue stores tuples: (f_score, g_score, state, path)
-    open_list = []
-    h_init = manhattan_distance(start_state, goal_state)
-    heapq.heappush(open_list, (h_init, 0, start_state, [start_state]))
-    
-    g_scores = {start_state: 0}
-    closed_set = set()
-    
-    while open_list:
-        f, g, current, path = heapq.heappop(open_list)
-        
-        if current == goal_state:
-            return path
-            
-        if current in closed_set:
+        if 0 <= r < 3 and 0 <= c < 3:
+            pos = r * 3 + c
+            new_state = list(state)
+            new_state[zero], new_state[pos] = (
+                new_state[pos], new_state[zero]
+            )
+            result.append(tuple(new_state))
+
+    return result
+def astar(start):
+    pq = [(heuristic(start), 0, start)]
+    parent = {start: None}
+    cost = {start: 0}
+
+    while pq:
+        f, g, current = heapq.heappop(pq)
+
+        if g != cost[current]:
             continue
-        closed_set.add(current)
-        
-        for neighbor in get_neighbors(current):
-            if neighbor in closed_set:
-                continue
-                
-            tentative_g = g + 1
-            if tentative_g < g_scores.get(neighbor, float('inf')):
-                g_scores[neighbor] = tentative_g
-                f_score = tentative_g + manhattan_distance(neighbor, goal_state)
-                heapq.heappush(open_list, (f_score, tentative_g, neighbor, path + [neighbor]))
-                
+
+        if current == GOAL:
+            path = []
+            while current is not None:
+                path.append(current)
+                current = parent[current]
+            return path[::-1]
+
+        for nxt in neighbors(current):
+            new_g = g + 1
+
+            if new_g < cost.get(nxt, float("inf")):
+                cost[nxt] = new_g
+                parent[nxt] = current
+                h = heuristic(nxt)
+                heapq.heappush(pq, (new_g + h, new_g, nxt))
+
     return None
 
-# Example initial state (0 represents the blank space)
-# Solvable configuration:
-initial_board =  (2,8,3,
-                  1,6,4,
-                  0,7,5)
 
-solution_path = solve_8_puzzle(initial_board)
+def display(path):
+    if path is None:
+        print("No solution exists")
+        return
 
-if solution_path:
-    print(f"Total steps to solve: {len(solution_path) - 1}")
-    for step, board in enumerate(solution_path):
-        print(f"Step {step}:")
-        print(board[0:3])
-        print(board[3:6])
-        print(board[6:9])
+    print("Step | g(n) | h(n) | f(n)")
+    print("-" * 30)
+
+    for step, state in enumerate(path):
+        g = step
+        h = heuristic(state)
+        f = g + h
+
+        print(f"{step:4} | {g:4} | {h:4} | {f:4}")
+        for i in range(0, 9, 3):
+            print(state[i:i + 3])
         print()
-else:
-    print("No solution found.")
+start = (2, 8, 3,
+         1, 6, 4,
+         7, 0, 5)
+path = astar(start)
+display(path)
