@@ -1,90 +1,86 @@
+
 def is_variable(x):
-    """Returns True if x is a variable (represented as a lowercase string)."""
-    return isinstance(x, str) and x.islower()
+    return x[0].islower()
 
-def is_constant(x):
-    """Returns True if x is a constant (represented as an uppercase string)."""
-    return isinstance(x, str) and x.isupper()
 
-def occurs_check(var, expr):
-    """Returns True if the variable occurs inside the given expression."""
-    if var == expr:
+def apply_substitution(x, subst):
+    while x in subst:
+        x = subst[x]
+    return x
+
+
+def unify(x, y, subst):
+    x = apply_substitution(x, subst)
+    y = apply_substitution(y, subst)
+
+    if x == y:
         return True
-    if isinstance(expr, list):
-        return any(occurs_check(var, sub_expr) for sub_expr in expr)
+
+    if is_variable(x):
+        subst[x] = y
+        return True
+
+    if is_variable(y):
+        subst[y] = x
+        return True
+
     return False
 
-def apply_substitution(subst, expr):
-    """Applies a substitution set (dictionary) to an expression recursively."""
-    if not subst:
-        return expr
-    if isinstance(expr, str):
-        return subst.get(expr, expr)
-    if isinstance(expr, list):
-        return [apply_substitution(subst, item) for item in expr]
-    return expr
 
-def unify(psi1, psi2):
-   
-    if isinstance(psi1, str) or isinstance(psi2, str):
-       
-        if psi1 == psi2:
-            return {}
-       
-       
-        elif is_variable(psi1):
-         
-            if occurs_check(psi1, psi2):
-                return "FAILURE"
-           
-            else:
-                return {psi1: psi2}
-       
-        elif is_variable(psi2):
-            if occurs_check(psi2, psi1):
-                return "FAILURE"
-            else:
-                return {psi2: psi1}
-       
-        else:
-            return "FAILURE"
+def parse_expression(expr):
+    expr = expr.strip()
 
-    if psi1[0] != psi2[0]:
-        return "FAILURE"
+    if "(" not in expr or not expr.endswith(")"):
+        return None, []
 
-    if len(psi1) != len(psi2):
-        return "FAILURE"
+    predicate = expr[:expr.index("(")].strip()
+    arguments = expr[expr.index("(") + 1:-1]
 
+    args = [a.strip() for a in arguments.split(",")]
+
+    return predicate, args
+
+
+def unification(expr1, expr2):
+    p1, args1 = parse_expression(expr1)
+    p2, args2 = parse_expression(expr2)
+
+    if p1 is None or p2 is None:
+        print("Invalid Expression")
+        return
+
+    # Step 1: Check predicate symbols
+    if p1 != p2:
+        print("Unification Failed: Different predicates")
+        return
+
+    # Step 2: Check number of arguments
+    if len(args1) != len(args2):
+        print("Unification Failed: Different number of arguments")
+        return
+
+    # Step 3: Initialize substitution set
     subst = {}
 
-    for i in range(1, len(psi1)):
-        s = unify(psi1[i], psi2[i])
-       
-        if s == "FAILURE":
-            return "FAILURE"
-       
-        if s:
-            psi1 = apply_substitution(s, psi1)
-            psi2 = apply_substitution(s, psi2)
-           
-            new_subst = {k: apply_substitution(s, v) for k, v in subst.items()}
-            new_subst.update(s)
-            subst = new_subst
+    # Step 4: Unify corresponding arguments
+    for x, y in zip(args1, args2):
+        if not unify(x, y, subst):
+            print("Unification Failed")
+            return
 
-    return subst
+    # Step 5: Apply substitutions
+    print("\nUnification Successful!")
+    print("Substitution Set:")
 
-if __name__ == "__main__":
-    expr1 = ["P", "x", "A"]
-    expr2 = ["P", "B", "y"]
-    print("Unifying P(x, A) and P(B, y):", unify(expr1, expr2))
+    if not subst:
+        print("No substitutions required")
+    else:
+        for var, value in subst.items():
+            print(var, "=", apply_substitution(value, subst))
 
-    expr3 = ["P", "x", "x"]
-    expr4 = ["P", "A", "B"]
-    print("Unifying P(x, x) and P(A, B):", unify(expr3, expr4))
-    expr5 = ["P", "x"]
-    expr6 = ["P", ["f", "x"]]
-    print("Unifying P(x) and P(f(x)):", unify(expr5, expr6))
 
-    expr7=["loves",["john","x"]]
-    expr8=["hates",["john","x"]]
-    print("Unifying P(x) and P(f(x)):", unify(expr7, expr8))
+# Main Program
+expr1 = input("Enter first expression: ")
+expr2 = input("Enter second expression: ")
+
+unification(expr1, expr2)
