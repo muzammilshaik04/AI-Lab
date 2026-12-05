@@ -1,54 +1,89 @@
 
-import random
-
-def calculate_cost(state):
-    cost = 0
+def calculate_h(state):
     n = len(state)
+    h = 0
 
     for i in range(n):
         for j in range(i + 1, n):
-            # Queens attack diagonally if row difference
-            # equals column difference
+            # Rows are i+1 and j+1; values give columns
             if abs(state[i] - state[j]) == abs(i - j):
-                cost += 1
+                h += 1
 
-    return cost
+    return h
 
-def get_neighbors(state):
-    neighbors = []
+
+def print_board(state):
     n = len(state)
 
-    for i in range(n):
-        for j in range(i + 1, n):
-            new_state = state.copy()
-            new_state[i], new_state[j] = (
-                new_state[j], new_state[i]
-            )
-            neighbors.append(new_state)
+    for row in range(n):
+        for col in range(n):
+            if state[row] == col + 1:
+                print("Q", end=" ")
+            else:
+                print(".", end=" ")
+        print()
 
-    return neighbors
 
-def hill_climbing():
-    state = random.sample(range(4), 4)
+def hill_climbing(state):
+    n = len(state)
+    step = 0
 
-    while True:
-        current_cost = calculate_cost(state)
+    print("Initial state:", state)
+    print("Initial h =", calculate_h(state))
 
-        print("State:", state, "Cost:", current_cost)
+    while calculate_h(state) > 0:
+        current_h = calculate_h(state)
+        best_state = None
+        best_h = current_h
+        best_swap = None
 
-        if current_cost == 0:
-            print("Solution found:", state)
+        # Swap the column positions of queens in two rows
+        for i in range(n):
+            for j in range(i + 1, n):
+                neighbor = state.copy()
+                neighbor[i], neighbor[j] = neighbor[j], neighbor[i]
+
+                h = calculate_h(neighbor)
+
+                print(
+                    f"Swap rows {i+1} and {j+1}: "
+                    f"{neighbor}, h = {h}"
+                )
+
+                if h < best_h:
+                    best_h = h
+                    best_state = neighbor
+                    best_swap = (i + 1, j + 1)
+
+        if best_state is None:
+            print("Local optimum reached; no improving swap.")
             return
 
-        neighbors = get_neighbors(state)
+        state = best_state
+        step += 1
 
-        best_neighbor = min(neighbors, key=calculate_cost)
-        best_cost = calculate_cost(best_neighbor)
+        print(f"Step {step}: Selected swap rows {best_swap}")
+        print("New state:", state)
+        print("New h =", best_h)
+        print()
 
-        if best_cost >= current_cost:
-            print("Local minimum reached. Restarting...")
-            state = random.sample(range(4), 4)
-        else:
-            state = best_neighbor
+    print("Solution found!")
+    print("Final state:", state)
+    print("Final h =", calculate_h(state))
+    print("Final board:")
+    print_board(state)
 
-hill_climbing()
+
+n = int(input("Enter N: "))
+
+if n < 1:
+    print("N must be positive.")
+elif n == 2 or n == 3:
+    print("No solution exists for N =", n)
+else:
+    if n == 4:
+        initial_state = [1, 3, 2, 4]
+    else:
+        initial_state = list(range(1, n + 1))
+
+    hill_climbing(initial_state)
