@@ -1,83 +1,115 @@
+#Tic-Tac-Toe Game
+# Human = X
+# Computer = O
+
+board = [' ' for _ in range(9)]
 
 
-
-board = [" "] * 9
-
-
-lines = [(0,1,2),(3,4,5),(6,7,8),
-         (0,3,6),(1,4,7),(2,5,8),
-         (0,4,8),(2,4,6)]
-
-def show():
+def display_board():
     print()
-    for i in range(0, 9, 3):
-        print(" " + board[i] + " | " + board[i+1] + " | " + board[i+2])
-        if i < 6:
-            print("---+---+---")
+    print(" ", board[0], "|", board[1], "|", board[2])
+    print("---+---+---")
+    print(" ", board[3], "|", board[4], "|", board[5])
+    print("---+---+---")
+    print(" ", board[6], "|", board[7], "|", board[8])
     print()
 
-def winner():
-    for a, b, c in lines:
-        if board[a] != " " and board[a] == board[b] == board[c]:
-            return board[a]
-    return None
 
-def full():
-    return " " not in board
+def check_winner(player):
+    winning_positions = [
+        (0, 1, 2),
+        (3, 4, 5),
+        (6, 7, 8),
+        (0, 3, 6),
+        (1, 4, 7),
+        (2, 5, 8),
+        (0, 4, 8),
+        (2, 4, 6)
+    ]
 
-# find a cell that completes a line for the given player
-def find_winning_move(player):
-    for a, b, c in lines:
-        cells = [board[a], board[b], board[c]]
-        if cells.count(player) == 2 and cells.count(" ") == 1:
-            for pos in (a, b, c):
-                if board[pos] == " ":
-                    return pos
-    return None
+    for a, b, c in winning_positions:
+        if board[a] == player and board[b] == player and board[c] == player:
+            return True
 
-def agent_move():
-    # 1. win if possible
-    pos = find_winning_move("O")
-    # 2. otherwise block the human
-    if pos is None:
-        pos = find_winning_move("X")
-    # 3. otherwise take center, then corners, then sides
-    if pos is None:
-        for p in [4, 0, 2, 6, 8, 1, 3, 5, 7]:
-            if board[p] == " ":
-                pos = p
-                break
-    board[pos] = "O"
+    return False
 
-def human_move():
-    while True:
-        try:
-            pos = int(input("Your move (1-9): ")) - 1
-            if 0 <= pos <= 8 and board[pos] == " ":
-                board[pos] = "X"
+def board_full():
+    return ' ' not in board
+
+
+def computer_move():
+    # First try to win
+    for i in range(9):
+        if board[i] == ' ':
+            board[i] = 'O'
+
+            if check_winner('O'):
                 return
-            print("Invalid or taken cell, try again.")
-        except ValueError:
-            print("Enter a number 1-9.")
 
-print("You are X, Agent is O. Cells are numbered 1-9 (left to right, top to bottom).")
-show()
+            board[i] = ' '
+
+    # Then block the human
+    for i in range(9):
+        if board[i] == ' ':
+            board[i] = 'X'
+
+            if check_winner('X'):
+                board[i] = 'O'
+                return
+
+            board[i] = ' '
+
+    for i in range(9):
+        if board[i] == ' ':
+            board[i] = 'O'
+            return
+
+
+print("TIC-TAC-TOE")
+print("Human = X")
+print("Computer = O")
 
 while True:
-    human_move()
-    show()
-    if winner() or full():
-        break
-    print("Agent's move:")
-    agent_move()
-    show()
-    if winner() or full():
+
+    display_board()
+
+    # Human move
+    while True:
+        try:
+            position = int(input("Enter your position (1-9): "))
+
+            if position < 1 or position > 9:
+                print("Enter a number between 1 and 9.")
+            elif board[position - 1] != ' ':
+                print("Position already occupied.")
+            else:
+                board[position - 1] = 'X'
+                break
+
+        except ValueError:
+            print("Please enter a valid number.")
+
+    if check_winner('X'):
+        display_board()
+        print("Human wins!")
         break
 
-w = winner()
-if w == "X":
-    print("You win!")
-elif w == "O":
-    print("Agent wins!")
-else:
-    print("It's a draw!")
+    if board_full():
+        display_board()
+        print("Game Draw!")
+        break
+
+    # Computer move
+    computer_move()
+
+    print("Computer made its move.")
+
+    if check_winner('O'):
+        display_board()
+        print("Computer wins!")
+        break
+
+    if board_full():
+        display_board()
+        print("Game Draw!")
+        break
